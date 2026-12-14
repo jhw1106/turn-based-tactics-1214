@@ -33,7 +33,8 @@
     };
   }
 
-  function newBattle(chapterIdx, seed, carried) {
+  function newBattle(chapterIdx, seed, carried, opts) {
+    opts = opts || {};
     var ch = DATA.CHAPTERS[chapterIdx];
     var grid = ch.map.map(function (row) { return row.split(''); });
     var units = [];
@@ -52,11 +53,13 @@
       var lv = 1 + (e[0] === 'warlord' ? 2 : 0);
       var u = makeUnit(e[0], 'enemy', e[1], e[2], lv,
         DATA.CLASSES[e[0]].name + (e[0] === 'warlord' ? ' Vesskar' : ' ' + (i + 1)));
+      if (opts.hard) { u.atk += 2; u.maxHp += 4; u.hp += 4; }
       units.push(u);
     });
     return {
       chapter: chapterIdx, title: ch.title, objective: ch.objective,
       kind: ch.kind, intro: ch.intro, grid: grid, units: units,
+      hard: !!opts.hard, reinforcements: ch.reinforcements || null,
       turn: 1, phase: 'player', over: null, // null | 'victory' | 'defeat'
       rng: mulberry32(seed || 1), log: [], kills: 0, losses: 0
     };
@@ -451,6 +454,24 @@
     return events;
   }
 
+  // Scripted reinforcements arrive at the start of the named player turn.
+  function spawnReinforcements(st) {
+    var r = st.reinforcements;
+    if (!r || st.turn !== r.turn || st.over) return [];
+    st.reinforcements = null;
+    var spawned = [];
+    r.units.forEach(function (e, i) {
+      if (unitAt(st, e[1], e[2])) return;
+      var u = makeUnit(e[0], 'enemy', e[1], e[2], 1,
+        DATA.CLASSES[e[0]].name + ' R' + (i + 1));
+      if (st.hard) { u.atk += 2; u.maxHp += 4; u.hp += 4; }
+      st.units.push(u);
+      spawned.push(u);
+    });
+    if (spawned.length) log(st, r.note);
+    return spawned;
+  }
+
   // Greedy player bot for headless balance tests: same planner, player side.
   function planPlayerPhase(st) {
     var actions = [];
@@ -480,6 +501,7 @@
     planEnemyPhase: planEnemyPhase, planPlayerPhase: planPlayerPhase,
     planUnit: planUnit, applyAction: applyAction, turnOrder: turnOrder,
     unitAt: unitAt, terrainAt: terrainAt, aliveUnits: aliveUnits,
+    spawnReinforcements: spawnReinforcements,
     checkEnd: checkEnd, seizeCheck: seizeCheck, effRange: effRange,
     dist: dist, log: log
   };

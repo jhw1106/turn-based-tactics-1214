@@ -512,23 +512,35 @@
       text(ctx, f.fc.tri > 0 ? 'Weapon advantage ▲' : 'Weapon disadvantage ▼',
         x + w - 14, y + 18, 12.5, f.fc.tri > 0 ? '#9fe8b0' : '#ff9a8a', 'right', true);
     }
-    function side(u, dmg, hit, crit, doubles, sx, label) {
+    function side(u, dmg, hit, crit, doubles, sx, label, hpAfter) {
       text(ctx, label, sx, y + 42, 11, DIM, 'left', true);
       text(ctx, u.name, sx, y + 60, 16, INK, 'left', true);
-      text(ctx, 'HP ' + u.hp + '/' + u.maxHp, sx, y + 80, 12.5, DIM);
+      // HP bar with the forecast loss shown as a pale segment
+      var bw = 100;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(sx, y + 72, bw, 11);
+      ctx.fillStyle = 'rgba(255,214,120,0.55)';
+      ctx.fillRect(sx, y + 72, bw * Math.max(0, u.hp) / u.maxHp, 11);
+      ctx.fillStyle = hpAfter <= 0 ? '#e84c3d' : '#58c94e';
+      ctx.fillRect(sx, y + 72, bw * Math.max(0, hpAfter) / u.maxHp, 11);
+      text(ctx, 'HP ' + u.hp + ' → ' + Math.max(0, hpAfter), sx + bw + 8, y + 78,
+        12.5, hpAfter <= 0 ? '#ff8a7a' : INK, 'left', true);
       text(ctx, 'DMG ' + dmg + (doubles ? ' ×2' : ''), sx, y + 102, 17,
         dmg > 0 ? '#ffd76a' : DIM, 'left', true);
       text(ctx, 'HIT ' + hit + '%   CRIT ' + crit + '%', sx, y + 124, 13, INK);
     }
-    side(f.att, f.fc.dmg, f.fc.hit, f.fc.crit, f.fc.doubles, x + 14, 'ATTACKER');
+    var defAfter = f.def.hp - f.fc.dmg * (f.fc.doubles ? 2 : 1);
+    var attAfter = f.att.hp - (f.fc.counter && defAfter > 0 ? f.fc.counter.dmg : 0);
+    side(f.att, f.fc.dmg, f.fc.hit, f.fc.crit, f.fc.doubles, x + 14, 'ATTACKER', attAfter);
     text(ctx, 'VS', x + w / 2, y + 84, 18, GOLD, 'center', true, 'Georgia,serif');
     if (f.fc.counter) {
       side(f.def, f.fc.counter.dmg, f.fc.counter.hit, f.fc.counter.crit,
-        false, x + w / 2 + 34, 'COUNTER');
+        false, x + w / 2 + 34, 'COUNTER', defAfter);
     } else {
       text(ctx, 'DEFENDER', x + w / 2 + 34, y + 42, 11, DIM, 'left', true);
       text(ctx, f.def.name, x + w / 2 + 34, y + 60, 16, INK, 'left', true);
-      text(ctx, 'HP ' + f.def.hp + '/' + f.def.maxHp, x + w / 2 + 34, y + 80, 12.5, DIM);
+      text(ctx, 'HP ' + f.def.hp + ' → ' + Math.max(0, defAfter),
+        x + w / 2 + 34, y + 80, 12.5, defAfter <= 0 ? '#ff8a7a' : INK, 'left', true);
       text(ctx, 'No counter', x + w / 2 + 34, y + 102, 15, '#9fe8b0', 'left', true);
       text(ctx, '(out of range)', x + w / 2 + 34, y + 124, 12.5, DIM);
     }
@@ -556,6 +568,24 @@
         x + 16, y + 52, w - 32, 13.5, DIM, 19);
       y += 130;
     }
+    // hovered-terrain strip (fixed height so buttons never shift):
+    // what this tile does for whoever stands on it
+    panel(ctx, x, y, w, 34, 'rgba(20,34,30,0.92)');
+    if (G.hoverTile && G.st) {
+      var terr = ENG.terrainAt(G.st, G.hoverTile.x, G.hoverTile.y);
+      var bits = [];
+      if (terr.move >= 99) bits.push('impassable');
+      else bits.push('move cost ' + terr.move);
+      if (terr.def) bits.push('+' + terr.def + ' DEF');
+      if (terr.avo) bits.push((terr.avo > 0 ? '+' : '') + terr.avo + '% evade');
+      if (terr.heal) bits.push('heals ' + terr.heal + '/turn');
+      text(ctx, '⬢ ' + terr.name + ' — ' + bits.join(' · '),
+        x + w / 2, y + 17, 13.5, '#bfe8c9', 'center', true);
+    } else {
+      text(ctx, '⬢ Hover a tile to inspect its terrain',
+        x + w / 2, y + 17, 13, DIM, 'center');
+    }
+    y += 42;
     // action buttons
     var st = G.st;
     var canAct = st && !st.over && st.phase === 'player' && !G.animating;
@@ -638,10 +668,12 @@
       else button(ctx, G, 'chapter' + i, x + 28, 564, 200, 30,
         i === 0 ? '▶ Begin campaign' : '▶ Play chapter', { primary: i === 0, size: 14 });
     });
+    button(ctx, G, 'difficulty', 520, 618, 240, 34,
+      'Difficulty: ' + (G.hard ? 'HARD ☠' : 'Normal'), { size: 14 });
     text(ctx, 'Mouse: select · move · strike    Keys: Tab next unit · E end turn · D danger zone · H help · M mute',
-      640, 636, 14, DIM, 'center');
+      640, 672, 14, DIM, 'center');
     text(ctx, 'Your six: Ser Brann (Knight) · Odile (Lancer) · Fenwick (Archer) · Sable (Mage) · Mother Ivo (Cleric) · Pip (Rogue)',
-      640, 664, 13.5, '#9fc4e8', 'center');
+      640, 698, 13.5, '#9fc4e8', 'center');
   }
 
   function dim(ctx) {
@@ -789,6 +821,21 @@
         ctx.lineTo(cxp + c[0] * TILE, cyp + c[1] * TILE + c[3] * 14);
         ctx.stroke();
       });
+    }
+    // objective marker: pulsing ring on the fort to seize
+    if (st.kind === 'seize' && !st.over) {
+      for (var oy = 0; oy < DATA.H; oy++) for (var ox = 0; ox < DATA.W; ox++) {
+        if (st.grid[oy][ox] === 'F') {
+          var oc = tileCenter(ox, oy);
+          ctx.strokeStyle = 'rgba(255,226,138,' +
+            (0.55 + 0.45 * Math.sin(G.t / 220)) + ')';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(oc.x, oc.y, 26 + Math.sin(G.t / 220) * 3, 0, 7);
+          ctx.stroke();
+          text(ctx, 'SEIZE', oc.x, oc.y - 38, 11, '#ffe28a', 'center', true);
+        }
+      }
     }
     // units, sorted by row for overlap sanity
     var units = ENG.aliveUnits(st).slice().sort(function (a, b) { return a.y - b.y; });

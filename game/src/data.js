@@ -141,7 +141,9 @@
         ['knight', 8, 4], ['brute', 9, 3], ['archer', 10, 4],
         ['cultist', 9, 5], ['rogue', 7, 6],
         ['archer', 11, 2], ['lancer', 8, 6]
-      ]
+      ],
+      reinforcements: { turn: 3, units: [['rogue', 11, 7], ['lancer', 11, 1]],
+        note: 'Raider reinforcements ride in from the east!' }
     },
     {
       id: 'standard', title: 'Chapter III — The Ashen Standard',
@@ -168,7 +170,9 @@
         ['warlord', 9, 4], ['knight', 8, 3],
         ['cultist', 10, 2], ['cultist', 10, 6], ['archer', 11, 4],
         ['brute', 7, 4], ['rogue', 6, 2], ['rogue', 6, 6]
-      ]
+      ],
+      reinforcements: { turn: 4, units: [['cultist', 11, 0], ['rogue', 11, 8]],
+        note: 'The Ashen Standard calls more faithful to the chapel!' }
     }
   ];
 

@@ -16,7 +16,7 @@
     forecast: null, dangerOn: false, dangerSet: null,
     movedThisTurn: false, preMove: null, animating: false,
     animPos: {}, floaters: [], particles: [], projectiles: [],
-    banner: null, buttons: [], help: false, muted: false,
+    banner: null, buttons: [], help: false, muted: false, hard: false,
     unlocked: 0, carried: null
   };
   try {
@@ -52,7 +52,8 @@
 
   // ---- battle setup --------------------------------------------------
   function startChapter(idx, skipIntro) {
-    G.st = ENG.newBattle(idx, SEED + idx * 101, idx > 0 ? G.carried : null);
+    G.st = ENG.newBattle(idx, SEED + idx * 101, idx > 0 ? G.carried : null,
+      { hard: G.hard });
     G.st.turn = 1;
     G.screen = skipIntro ? 'battle' : 'intro';
     G.selected = null; G.reach = null; G.attackSet = null;
@@ -274,6 +275,13 @@
     G.animating = false;
     if (G.st.over) { checkBattleEnd(); return; }
     ENG.beginPhase(G.st, 'player');
+    var arrived = ENG.spawnReinforcements(G.st);
+    if (arrived.length) {
+      banner('REINFORCEMENTS', 'Enemy reinforcements have arrived!', '#ff5a4e');
+      AU.play('enemyHorn');
+      arrived.forEach(function (u) { burst(u.x, u.y, '#ff5a4e', 18); });
+      await sleep(1100);
+    }
     banner('PLAYER PHASE', 'Turn ' + G.st.turn + ' — ' + G.st.objective, '#4da3ff');
     AU.play('horn');
     refreshDanger();
@@ -437,6 +445,9 @@
       startChapter(G.st.chapter, true);
     } else if (id === 'mute') {
       G.muted = AU.toggleMute();
+    } else if (id === 'difficulty') {
+      G.hard = !G.hard;
+      AU.play('confirm');
     } else if (id === 'next') {
       startChapter(G.st.chapter + 1, false);
     } else if (id === 'retry') {
