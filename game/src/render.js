@@ -555,6 +555,14 @@
     if (G.forecast) {
       drawForecast(ctx, G, x, y, w);
       y += 160;
+    } else if (G.healPreview) {
+      panel(ctx, x, y, w, 74, 'rgba(24,44,34,0.95)');
+      text(ctx, '✦ MEND FORECAST', x + 14, y + 18, 14, '#9fe8b0', 'left', true);
+      text(ctx, G.healPreview.healer.name + ' heals ' + G.healPreview.target.name +
+        ' for ' + G.healPreview.amount + ' HP (' + G.healPreview.target.hp +
+        ' → ' + (G.healPreview.target.hp + G.healPreview.amount) + ')',
+        x + 14, y + 46, 15, INK, 'left', true);
+      y += 84;
     }
     if (focus) {
       drawUnitCard(ctx, G, focus, x, y, w);

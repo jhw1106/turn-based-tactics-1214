@@ -366,6 +366,11 @@
     // Forecast: hovering a target the selected unit can hit from here,
     // or from the hovered move tile.
     var target = G.hoverUnit;
+    if (target && sel.weapon === 'staff' && target.side === 'player' &&
+        G.targetIds && G.targetIds.indexOf(target.id) >= 0) {
+      G.healPreview = { healer: sel, target: target,
+        amount: Math.min(12, target.maxHp - target.hp) };
+    } else G.healPreview = null;
     if (target && target.side === 'enemy' && sel.weapon !== 'staff') {
       var fromHere = targetsFrom(sel, sel.x, sel.y)
         .some(function (t) { return t.id === target.id; });

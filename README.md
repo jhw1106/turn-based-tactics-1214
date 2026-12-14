@@ -28,6 +28,8 @@ then bring down **Warlord Vesskar** himself.
 - **Enemy AI** that focus-fires wounded and soft targets, secures kills,
   prefers defensive terrain, keeps ranged units at range, and a boss who
   guards his standard, projects a dread aura, and enrages under half HP.
+  Scripted **reinforcements** ride in mid-battle in chapters II–III, and a
+  **Hard mode** toggle on the title screen toughens every raider.
 - Animated movement, lunges, arrows and spell projectiles, floating
   damage, particles, WebAudio synth sound, mouse + keyboard
   (Tab / E / D / H / M / arrows + Enter), help overlay, chapter intro and
